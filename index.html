@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google Tag Manager -->
+  <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-MH9X9NGV');</script>
+  <!-- End Google Tag Manager -->
+
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Cost of Waiting Calculator | Jason Kaczmarski Team</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #d81f26;
+      --blue: #1f4fa3;
+      --blue-dark: #163d82;
+      --blue-mid: #2d57a5;
+      --blue-light: #eef3ff;
+      --gold: #f0b429;
+      --gold-light: #fef9ec;
+      --green: #16a34a;
+      --green-light: #f0fdf4;
+      --text: #1a1a2e;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --bg: #f7f8fc;
+      --white: #ffffff;
+      --error: #b91c1c;
+    }
+
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* ── HEADER ── */
+    .header { background: var(--red); padding: 16px 24px; display: flex; align-items: center; justify-content: center; }
+    .header img { max-width: 200px; }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%);
+      color: white; padding: 44px 20px 40px; text-align: center; position: relative; overflow: hidden;
+    }
+    .hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+    .hero-eyebrow { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; margin-bottom: 10px; position: relative; }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(26px, 4.5vw, 46px); font-weight: 900; line-height: 1.1; margin-bottom: 8px; position: relative; }
+    .hero h1 em { font-style: italic; color: var(--gold); }
+    .hero-sub { font-size: 14px; opacity: .8; max-width: 520px; margin: 0 auto 24px; line-height: 1.6; position: relative; }
+
+    /* ── MODE TOGGLE ── */
+    .mode-toggle {
+      display: inline-flex; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 99px; padding: 4px; gap: 4px; position: relative;
+    }
+    .mode-btn {
+      padding: 10px 28px; border-radius: 99px; border: none; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s; color: rgba(255,255,255,0.7);
+      background: transparent; display: flex; align-items: center; gap: 8px;
+    }
+    .mode-btn.active { background: white; color: var(--blue); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .mode-btn:not(.active):hover { color: white; background: rgba(255,255,255,0.1); }
+    .mode-label { font-size: 11px; opacity: .65; margin-top: 10px; position: relative; }
+
+    /* ── MAIN ── */
+    .main { max-width: 1060px; margin: 28px auto 60px; padding: 0 20px; display: flex; flex-direction: column; gap: 24px; }
+
+    /* ── PANELS ── */
+    .panel { display: none; }
+    .panel.active { display: contents; }
+
+    /* ── CARD ── */
+    .card { background: var(--white); border-radius: 16px; box-shadow: 0 2px 20px rgba(0,0,0,.07); overflow: hidden; }
+    .card-header { padding: 22px 28px 0; }
+    .card-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: var(--text); }
+    .card-subtitle { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    /* ── TWO-COL LAYOUT ── */
+    .two-col { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    @media(max-width:720px){ .two-col { grid-template-columns: 1fr; } }
+    .col-left { padding: 20px 28px 28px; border-right: 1px solid var(--border); }
+    .col-right { padding: 20px 28px 28px; }
+    @media(max-width:720px){ .col-left { border-right: none; border-bottom: 1px solid var(--border); } }
+
+    /* ── FORM ── */
+    .section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 18px 0 9px; }
+    .section-label:first-child { margin-top: 0; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 15px; }
+    @media(max-width:540px){ .form-grid { grid-template-columns: 1fr; } }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 12px; font-weight: 600; color: var(--text); }
+    label .hint { font-size: 10px; color: var(--muted); font-weight: 400; display: block; margin-top: 1px; }
+    .input-wrap { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: white; transition: border-color .15s, box-shadow .15s; }
+    .input-wrap:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(31,79,163,0.1); }
+    .affix { padding: 0 9px; font-size: 13px; color: var(--muted); background: #f8fafc; height: 36px; display: flex; align-items: center; border-right: 1px solid var(--border); flex-shrink: 0; }
+    .affix.r { border-right: none; border-left: 1px solid var(--border); }
+    input[type="text"] { border: none; outline: none; padding: 0 9px; font-size: 13px; font-family: 'DM Sans', sans-serif; width: 100%; height: 36px; background: transparent; color: var(--text); }
+    input[type="text"]::placeholder { color: #b0bac4; }
+    .input-solo { border: 1px solid var(--border); border-radius: 8px; padding: 0 9px; font-size: 13px; font-family: 'DM Sans', sans-serif; width: 100%; height: 36px; background: white; color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s; }
+    .input-solo:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(31,79,163,0.1); }
+
+    /* ── BUTTONS ── */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    button.primary { border-radius: 99px; border: none; font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; padding: 10px 22px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); color: white; box-shadow: 0 6px 18px rgba(31,79,163,0.3); transition: transform .08s, box-shadow .08s; }
+    button.primary:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(31,79,163,0.38); }
+    button.secondary { border-radius: 99px; border: 1px solid #e5e7eb; font-size: 13px; font-weight: 600; font-family: 'DM Sans', sans-serif; padding: 10px 22px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; background: #f3f4f6; color: var(--text); transition: transform .08s, background .12s; }
+    button.secondary:hover { transform: translateY(-1px); background: #e5e7eb; }
+    .error-msg { font-size: 11px; color: var(--error); margin-top: 8px; display: none; }
+
+    /* ── METRIC BOXES ── */
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media(max-width:540px){ .metrics-grid { grid-template-columns: 1fr; } }
+    .mbox { background: var(--bg); border-radius: 10px; padding: 13px 15px; border: 1px solid var(--border); }
+    .mbox.accent { background: var(--blue-light); border-color: var(--blue-mid); }
+    .mbox.gold { background: var(--gold-light); border-color: rgba(240,180,41,0.4); }
+    .mbox.green { background: var(--green-light); border-color: rgba(22,163,74,0.25); }
+    .mbox-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin-bottom: 5px; line-height: 1.4; }
+    .mbox.accent .mbox-label { color: var(--blue-mid); }
+    .mbox.gold .mbox-label { color: #92610a; }
+    .mbox.green .mbox-label { color: #166534; }
+    .mbox-val { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: var(--text); line-height: 1; }
+    .mbox.accent .mbox-val { color: var(--blue); }
+    .mbox.gold .mbox-val { color: #92400e; }
+    .mbox.green .mbox-val { color: var(--green); }
+    .mbox-sub { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+    /* ── SCENARIO TABLE ── */
+    .scenario-wrap { padding: 0 28px 24px; }
+    .scenario-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; padding-top: 4px; }
+    .scenario-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .scenario-table th { background: var(--blue); color: white; padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+    .scenario-table th:first-child { border-radius: 8px 0 0 0; }
+    .scenario-table th:last-child { border-radius: 0 8px 0 0; }
+    .scenario-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .scenario-table tr:last-child td { border-bottom: none; }
+    .scenario-table tr:nth-child(even) td { background: #f8fafc; }
+    .scenario-table .rate-cell { font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700; color: var(--blue); }
+    .scenario-table .best { color: var(--green); font-weight: 700; }
+    .scenario-table .worst { color: var(--error); font-weight: 700; }
+    .scenario-tag { display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-left: 5px; vertical-align: middle; }
+    .tag-optimistic { background: rgba(22,163,74,0.12); color: var(--green); border: 1px solid rgba(22,163,74,0.25); }
+    .tag-realistic { background: rgba(240,180,41,0.15); color: #92610a; border: 1px solid rgba(240,180,41,0.35); }
+    .tag-unlikely { background: rgba(216,31,38,0.08); color: var(--error); border: 1px solid rgba(216,31,38,0.2); }
+
+    /* ── NOTE BOX ── */
+    .note-box { margin-top: 14px; font-size: 12px; color: var(--muted); line-height: 1.6; background: var(--gold-light); border-left: 3px solid var(--gold); border-radius: 0 8px 8px 0; padding: 12px 14px; }
+    .note-box strong { color: var(--text); }
+    .note-box.blue { background: var(--blue-light); border-left-color: var(--blue); }
+
+    /* ── CONTEXT BANNER ── */
+    .context-banner { background: var(--white); border-radius: 12px; padding: 15px 22px; border-left: 4px solid var(--blue); box-shadow: 0 2px 12px rgba(0,0,0,.06); font-size: 13px; color: var(--muted); line-height: 1.7; }
+    .context-banner strong { color: var(--text); }
+
+    /* ── RESULTS HEADER ── */
+    .results-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .rtag { font-size: 11px; padding: 3px 12px; border-radius: 99px; border: 1px solid rgba(16,185,129,0.3); color: #047857; background: rgba(167,243,208,0.15); white-space: nowrap; }
+    .rtag.pending { border-color: rgba(100,116,139,0.25); color: var(--muted); background: rgba(100,116,139,0.05); }
+
+    /* ── CTA ── */
+    .cta-card { background: linear-gradient(135deg, var(--blue) 0%, var(--blue-dark) 100%); color: white; border-radius: 16px; padding: 40px; text-align: center; position: relative; overflow: hidden; }
+    .cta-card::before { content: '🏡'; position: absolute; font-size: 180px; opacity: .05; right: -30px; bottom: -40px; pointer-events: none; }
+    .cta-card h2 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 900; margin-bottom: 10px; }
+    .cta-card h2 em { font-style: italic; color: var(--gold); }
+    .cta-card p { font-size: 15px; opacity: .85; max-width: 500px; margin: 0 auto 24px; line-height: 1.6; }
+    .cta-btn { display: inline-block; background: white; color: var(--blue); padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none; transition: background .2s, transform .15s; }
+    .cta-btn:hover { background: var(--gold); color: var(--text); transform: translateY(-2px); }
+    .cta-sub { font-size: 12px; opacity: .6; margin-top: 12px; }
+
+    /* ── FOOTER ── */
+    .footer { background: var(--blue); color: white; text-align: center; padding: 18px 20px; font-size: 13px; }
+    .footer a { color: var(--gold); text-decoration: none; }
+    .footer .disclaimer { margin: 8px auto 0; font-size: 10px; opacity: .55; max-width: 700px; line-height: 1.5; }
+
+    /* ── RATE DISCLAIMER ── */
+    .rate-disclaimer { background: white; border-radius: 12px; padding: 14px 20px; border: 1px solid var(--border); font-size: 12px; color: var(--muted); line-height: 1.6; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,.05); }
+    .rate-disclaimer strong { color: var(--text); display: block; margin-bottom: 3px; font-size: 13px; }
+
+    @media(max-width:700px){ .cta-card { padding: 28px 20px; } }
+  </style>
+</head>
+<body>
+
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MH9X9NGV" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<!-- HEADER -->
+<div class="header">
+  <img src="https://kvcore-library.s3.amazonaws.com/remax1stchoice8207/images/03b9616f75a8e185d56a93c799829fdf.png" alt="RE/MAX 1st Choice – Jason Kaczmarski Team">
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">Nashville &amp; Middle Tennessee &nbsp;·&nbsp; Buyer Decision Tool</div>
+  <h1>The Cost of<br><em>Waiting Calculator</em></h1>
+  <p class="hero-sub">Whether you're renting and waiting for rates to drop, or sitting on a 3% rate wondering if you should move — see exactly what waiting is costing you.</p>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btn-renter" onclick="setMode('renter')">🏠 I'm a Renter</button>
+    <button class="mode-btn" id="btn-owner" onclick="setMode('owner')">🔑 I Own My Home</button>
+  </div>
+  <div class="mode-label" id="mode-label">Showing: Renter mode — waiting for rates to drop</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ══════════════════════════════════ -->
+  <!--         RENTER PANEL              -->
+  <!-- ══════════════════════════════════ -->
+  <div class="panel active" id="panel-renter">
+
+    <div class="rate-disclaimer">
+      <strong>⚠️ Nobody knows when rates will drop — or by how much.</strong>
+      Rates have been above 6% since mid-2022. This tool shows you three scenarios so you can see the full range of outcomes — not just the one you're hoping for.
+    </div>
+
+    <!-- INPUT + RESULTS CARD -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Your Numbers</div>
+        <div class="card-subtitle">Fill in what you know — defaults are pre-filled</div>
+      </div>
+      <div class="two-col">
+        <!-- INPUTS -->
+        <div class="col-left">
+          <div class="section-label">Home you'd like to buy</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Home price <span class="hint">Estimated purchase price</span></label>
+              <div class="input-wrap"><span class="affix">$</span><input type="text" id="r-homePrice" value="450000" inputmode="decimal" placeholder="450,000"></div>
+            </div>
+            <div class="field">
+              <label>Down payment <span class="hint">% of purchase price</span></label>
+              <div class="input-wrap"><input type="text" id="r-downPct" value="10" inputmode="decimal" placeholder="10"><span class="affix r">%</span></div>
+            </div>
+            <div class="field">
+              <label>Loan term</label>
+              <div class="input-wrap"><input type="text" id="r-term" value="30" inputmode="decimal"><span class="affix r">yrs</span></div>
+            </div>
+            <div class="field">
+              <label>Annual appreciation <span class="hint">Default 3%</span></label>
+              <div class="input-wrap"><input type="text" id="r-appreciation" value="3" inputmode="decimal"><span class="affix r">%</span></div>
+            </div>
+          </div>
+
+          <div class="section-label">Today's market</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Today's mortgage rate</label>
+              <div class="input-wrap"><input type="text" id="r-currentRate" value="6.75" inputmode="decimal"><span class="affix r">%</span></div>
+            </div>
+            <div class="field">
+              <label>Your monthly budget <span class="hint">Max comfortable P&I</span></label>
+              <div class="input-wrap"><span class="affix">$</span><input type="text" id="r-budget" value="2800" inputmode="decimal" placeholder="2,800"></div>
+            </div>
+          </div>
+
+          <div class="section-label">While you wait</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Current monthly rent</label>
+              <div class="input-wrap"><span class="affix">$</span><input type="text" id="r-rent" value="2000" inputmode="decimal" placeholder="2,000"></div>
+            </div>
+            <div class="field">
+              <label>Months you plan to wait <span class="hint">Before buying</span></label>
+              <input type="text" id="r-months" value="12" inputmode="decimal" class="input-solo">
+            </div>
+          </div>
+
+          <div id="r-error" class="error-msg">Please check your inputs — numbers only.</div>
+          <div class="btn-row">
+            <button class="primary" onclick="calcRenter()">📊 Calculate</button>
+            <button class="secondary" onclick="emailRenter()">✉️ Email My Results</button>
+          </div>
+        </div>
+
+        <!-- RESULTS -->
+        <div class="col-right">
+          <div class="results-hdr">
+            <div class="card-title" style="font-size:17px;">If you buy today</div>
+            <div class="rtag pending" id="r-tag">Awaiting calculation</div>
+          </div>
+          <div class="metrics-grid">
+            <div class="mbox">
+              <div class="mbox-label">Monthly P&I at today's rate</div>
+              <div class="mbox-val" id="r-payNow">—</div>
+              <div class="mbox-sub" id="r-payNowSub"></div>
+            </div>
+            <div class="mbox green">
+              <div class="mbox-label">Purchasing power today</div>
+              <div class="mbox-val" id="r-powerNow">—</div>
+              <div class="mbox-sub" id="r-powerNowSub">at your monthly budget</div>
+            </div>
+            <div class="mbox gold">
+              <div class="mbox-label">Rent burned while waiting</div>
+              <div class="mbox-val" id="r-rentBurned">—</div>
+              <div class="mbox-sub" id="r-rentMonths">— months × rent</div>
+            </div>
+            <div class="mbox gold">
+              <div class="mbox-label">Home price after waiting</div>
+              <div class="mbox-val" id="r-futurePrice">—</div>
+              <div class="mbox-sub" id="r-futurePriceSub">at your appreciation rate</div>
+            </div>
+            <div class="mbox accent">
+              <div class="mbox-label">Extra down payment needed</div>
+              <div class="mbox-val" id="r-extraDown">—</div>
+              <div class="mbox-sub">to keep same LTV after appreciation</div>
+            </div>
+            <div class="mbox accent">
+              <div class="mbox-label">Total cost of waiting</div>
+              <div class="mbox-val" id="r-totalCost">—</div>
+              <div class="mbox-sub">rent burned + extra down payment</div>
+            </div>
+          </div>
+          <div class="note-box" style="margin-top:12px;">
+            <strong>Total cost of waiting</strong> = rent you'll never get back + additional down payment required because the home appreciated while you waited. This doesn't include the equity you <em>would have built</em> during those months.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENARIO TABLE CARD -->
+    <div class="card" id="r-scenario-card">
+      <div class="card-header" style="padding-bottom:14px;">
+        <div class="card-title">Rate Scenario Comparison</div>
+        <div class="card-subtitle">Because nobody knows when — or if — rates will drop to your target. Here are three honest scenarios.</div>
+      </div>
+      <div class="scenario-wrap">
+        <div style="overflow-x:auto;">
+          <table class="scenario-table" id="r-scenario-table">
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Target Rate</th>
+                <th>Monthly Savings</th>
+                <th>Break-Even After Buying</th>
+                <th>Purchasing Power Gained</th>
+                <th>Total Cost of Waiting</th>
+              </tr>
+            </thead>
+            <tbody id="r-scenario-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Run the calculator above to see your scenarios.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note-box blue" style="margin-top:14px;">
+          <strong>How to read this table:</strong> "Break-even" is how many months of lower payments it takes to recover the rent you paid while waiting. If break-even is longer than you plan to own the home, waiting likely doesn't make financial sense — regardless of the rate you hope for. "Purchasing power gained" shows how much more home you could afford at the lower rate <em>on your same monthly budget</em>.
+        </div>
+      </div>
+    </div>
+
+    <!-- EQUITY MISSED CARD -->
+    <div class="card" id="r-equity-card">
+      <div class="card-header" style="padding-bottom:14px;">
+        <div class="card-title">Equity You Could Have Built</div>
+        <div class="card-subtitle">This is what waiting <em>also</em> costs — the equity growth you miss while sitting on the sideline.</div>
+      </div>
+      <div class="scenario-wrap">
+        <div style="overflow-x:auto;">
+          <table class="scenario-table" id="r-equity-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Home Value</th>
+                <th>Remaining Balance</th>
+                <th>Equity if Bought Today</th>
+                <th>Rent Paid Instead</th>
+                <th>Net Equity Advantage</th>
+              </tr>
+            </thead>
+            <tbody id="r-equity-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Run the calculator above to see your equity timeline.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note-box" style="margin-top:14px;">
+          Assumes today's rate, <span id="r-app-note">3%</span> annual appreciation, and your inputs above. "Net equity advantage" is the equity you'd have built <em>minus</em> the rent you paid during that same period — showing the true opportunity cost of waiting.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /panel-renter -->
+
+
+  <!-- ══════════════════════════════════ -->
+  <!--       HOMEOWNER PANEL             -->
+  <!-- ══════════════════════════════════ -->
+  <div class="panel" id="panel-owner">
+
+    <div class="rate-disclaimer">
+      <strong>🔒 You have a great rate — but is staying the right move?</strong>
+      Many homeowners with 3% rates feel "locked in." This tool helps you see the real opportunity cost of staying vs. moving, so you can make a clear-eyed decision.
+    </div>
+
+    <!-- INPUT + RESULTS CARD -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Your Current Situation</div>
+        <div class="card-subtitle">Fill in what you know — defaults are pre-filled</div>
+      </div>
+      <div class="two-col">
+        <!-- INPUTS -->
+        <div class="col-left">
+          <div class="section-label">Your current home</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Current home value</label>
+              <div class="input-wrap"><span class="affix">$</span><input type="text" id="o-currentValue" value="500000" inputmode="decimal"></div>
+            </div>
+            <div class="field">
+              <label>Remaining mortgage balance</label>
+              <div class="input-wrap"><span class="affix">$</span><input type="text" id="o-balance" value="280000" inputmode="decimal"></div>
+            </div>
+            <div class="field">
+              <label>Your current rate <span class="hint">Your existing loan rate</span></label>
+              <div class="input-wrap"><input type="text" id="o-currentRate" value="3.0" inputmode="decimal"><span class="affix r">%</span></div>
+            </div>
+            <div class="field">
+              <label>Years left on loan</label>
+              <div class="input-wrap"><input type="text" id="o-yearsLeft" value="25" inputmode="decimal"><span class="affix r">yrs</span></div>
+            </div>
+          </div>
+
+          <div class="section-label">Home you'd like to buy</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Target move-up price</label>
+              <div class="input-wrap"><span class="affix">$</span><input type="text" id="o-targetPrice" value="750000" inputmode="decimal"></div>
+            </div>
+            <div class="field">
+              <label>Today's market rate <span class="hint">New loan rate</span></label>
+              <div class="input-wrap"><input type="text" id="o-newRate" value="6.75" inputmode="decimal"><span class="affix r">%</span></div>
+            </div>
+            <div class="field">
+              <label>New loan term</label>
+              <div class="input-wrap"><input type="text" id="o-newTerm" value="30" inputmode="decimal"><span class="affix r">yrs</span></div>
+            </div>
+            <div class="field">
+              <label>Annual appreciation <span class="hint">Both homes</span></label>
+              <div class="input-wrap"><input type="text" id="o-appreciation" value="3" inputmode="decimal"><span class="affix r">%</span></div>
+            </div>
+          </div>
+
+          <div class="section-label">Timeline</div>
+          <div class="form-grid">
+            <div class="field">
+              <label>Years you plan to stay put <span class="hint">Before deciding to move</span></label>
+              <input type="text" id="o-waitYears" value="2" inputmode="decimal" class="input-solo">
+            </div>
+            <div class="field">
+              <label>Rate you'd wait for <span class="hint">To feel comfortable moving</span></label>
+              <div class="input-wrap"><input type="text" id="o-waitForRate" value="5.5" inputmode="decimal"><span class="affix r">%</span></div>
+            </div>
+          </div>
+
+          <div id="o-error" class="error-msg">Please check your inputs — numbers only.</div>
+          <div class="btn-row">
+            <button class="primary" onclick="calcOwner()">📊 Calculate</button>
+            <button class="secondary" onclick="emailOwner()">✉️ Email My Results</button>
+          </div>
+        </div>
+
+        <!-- RESULTS -->
+        <div class="col-right">
+          <div class="results-hdr">
+            <div class="card-title" style="font-size:17px;">Your lock-in snapshot</div>
+            <div class="rtag pending" id="o-tag">Awaiting calculation</div>
+          </div>
+          <div class="metrics-grid">
+            <div class="mbox green">
+              <div class="mbox-label">Current net equity</div>
+              <div class="mbox-val" id="o-equity">—</div>
+              <div class="mbox-sub">value minus balance</div>
+            </div>
+            <div class="mbox">
+              <div class="mbox-label">Monthly payment — current home</div>
+              <div class="mbox-val" id="o-curPayment">—</div>
+              <div class="mbox-sub">at your existing rate</div>
+            </div>
+            <div class="mbox accent">
+              <div class="mbox-label">Monthly payment — new home</div>
+              <div class="mbox-val" id="o-newPayment">—</div>
+              <div class="mbox-sub" id="o-newPaymentSub">at today's rate · after equity down</div>
+            </div>
+            <div class="mbox accent">
+              <div class="mbox-label">Monthly payment difference</div>
+              <div class="mbox-val" id="o-paymentDiff">—</div>
+              <div class="mbox-sub" id="o-paymentDiffSub">more per month to move up</div>
+            </div>
+            <div class="mbox gold">
+              <div class="mbox-label">Move-up home value after waiting</div>
+              <div class="mbox-val" id="o-futureTarget">—</div>
+              <div class="mbox-sub" id="o-futureTargetSub">appreciation while you wait</div>
+            </div>
+            <div class="mbox gold">
+              <div class="mbox-label">Price increase while you wait</div>
+              <div class="mbox-val" id="o-priceIncrease">—</div>
+              <div class="mbox-sub">additional cost to buy later</div>
+            </div>
+            <div class="mbox green">
+              <div class="mbox-label">Your equity after waiting</div>
+              <div class="mbox-val" id="o-futureEquity">—</div>
+              <div class="mbox-sub">current home keeps appreciating too</div>
+            </div>
+            <div class="mbox">
+              <div class="mbox-label">Net equity gain from waiting</div>
+              <div class="mbox-val" id="o-netGain">—</div>
+              <div class="mbox-sub" id="o-netGainSub">equity gained minus price increase</div>
+            </div>
+          </div>
+          <div class="note-box" style="margin-top:12px;">
+            <strong>The real trade-off:</strong> Your current home keeps appreciating, adding to your equity — but so does the move-up home, making it cost more. The net gain shows whether waiting actually helps you afford the move, or just delays it.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENARIO TABLE CARD -->
+    <div class="card">
+      <div class="card-header" style="padding-bottom:14px;">
+        <div class="card-title">Move Now vs. Wait — Side by Side</div>
+        <div class="card-subtitle">Compare moving today, waiting for a rate drop, and continuing to stay put across three rate scenarios.</div>
+      </div>
+      <div class="scenario-wrap">
+        <div style="overflow-x:auto;">
+          <table class="scenario-table" id="o-scenario-table">
+            <thead>
+              <tr>
+                <th>Scenario</th>
+                <th>Rate</th>
+                <th>New Monthly Payment</th>
+                <th>Payment vs. Today</th>
+                <th>Move-Up Home Cost</th>
+                <th>Net Equity Working For You</th>
+              </tr>
+            </thead>
+            <tbody id="o-scenario-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">Run the calculator above to see your scenarios.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note-box blue" style="margin-top:14px;">
+          <strong>Key insight:</strong> Even if rates drop to your target, the move-up home will cost more by then. This table shows how much of your payment relief gets offset by a higher purchase price — helping you see whether waiting truly "saves" you money.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /panel-owner -->
+
+  <!-- CTA -->
+  <div class="cta-card">
+    <h2>Let's Talk Through<br><em>Your Numbers</em></h2>
+    <p>These calculations are a starting point. Your actual tax situation, equity, timing goals, and local market dynamics all matter. Let's review your full picture together.</p>
+    <a class="cta-btn" href="https://the-jason-kaczmarski-team-springfield-tn.remax.com/ask/9539cc58d5c28bd9c77d6755120798e0">Talk to Jason →</a>
+    <div class="cta-sub">Free consultation &nbsp;·&nbsp; No obligation &nbsp;·&nbsp; Responds same day</div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- FOOTER -->
+<div class="footer">
+  Jason Kaczmarski &nbsp;•&nbsp; RE/MAX 1st Choice &nbsp;•&nbsp;
+  <a href="tel:6153847355">615-384-7355</a>
+  <div class="disclaimer">
+    This calculator is for illustrative purposes only. All figures are estimates based on user-provided inputs and assumed appreciation rates. Results do not constitute financial, legal, or mortgage advice. Consult a licensed mortgage professional and financial advisor before making real estate decisions. © 2026 Jason Kaczmarski Team · RE/MAX 1st Choice.
+  </div>
+</div>
+
+<script>
+/* ═══════════════════ HELPERS ═══════════════════ */
+function clean(v){ return typeof v==='string' ? v.replace(/,/g,'').trim() : ''; }
+function num(id, def){
+  const el=document.getElementById(id); if(!el) return def;
+  const c=clean(el.value); if(c==='') return def;
+  const n=parseFloat(c); return isFinite(n)?n:NaN;
+}
+function valid(...ids){ return ids.every(id=>{ const n=num(id,null); return n!==null&&isFinite(n); }); }
+
+function fc(v,dec=0){ if(!isFinite(v)) return '—'; return v.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+function fp(v){ if(!isFinite(v)) return '—'; return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'; }
+function fmts(months){
+  if(!isFinite(months)||months<0) return '—';
+  const r=Math.ceil(months); const y=Math.floor(r/12); const m=r%12;
+  if(y===0) return r+(r===1?' month':' months');
+  return y+(y===1?' yr':' yrs')+(m>0?' '+m+(m===1?' mo':' mo'):'');
+}
+
+function payment(principal,rate,years){
+  const r=(rate/100)/12, n=years*12;
+  if(r<=0||n<=0||principal<=0) return NaN;
+  const f=Math.pow(1+r,n);
+  return principal*(r*f)/(f-1);
+}
+function balance(principal,rate,years,monthsPaid){
+  const r=(rate/100)/12, n=years*12;
+  if(r<=0||n<=0||principal<=0) return NaN;
+  const m=Math.min(monthsPaid,n);
+  const f=Math.pow(1+r,n), fp=Math.pow(1+r,m);
+  return principal*(f-fp)/(f-1);
+}
+function afford(monthlyPayment,rate,years){
+  const r=(rate/100)/12, n=years*12;
+  if(r<=0||n<=0||monthlyPayment<=0) return NaN;
+  const f=Math.pow(1+r,n);
+  return monthlyPayment*(f-1)/(r*f);
+}
+function appVal(price,annualPct,months){ return price*Math.pow(1+annualPct/100,months/12); }
+
+function set(id,val){ const e=document.getElementById(id); if(e) e.textContent=val; }
+
+/* ═══════════════════ MODE TOGGLE ═══════════════════ */
+function setMode(mode){
+  document.getElementById('panel-renter').classList.toggle('active', mode==='renter');
+  document.getElementById('panel-owner').classList.toggle('active', mode==='owner');
+  document.getElementById('btn-renter').classList.toggle('active', mode==='renter');
+  document.getElementById('btn-owner').classList.toggle('active', mode==='owner');
+  document.getElementById('mode-label').textContent = mode==='renter'
+    ? 'Showing: Renter mode — waiting for rates to drop'
+    : 'Showing: Homeowner mode — the lock-in dilemma';
+}
+
+/* ═══════════════════ RENTER CALC ═══════════════════ */
+function calcRenter(){
+  const errEl=document.getElementById('r-error');
+  const ids=['r-homePrice','r-downPct','r-term','r-appreciation','r-currentRate','r-budget','r-rent','r-months'];
+  if(!valid(...ids)){ errEl.style.display='block'; return; }
+  errEl.style.display='none';
+
+  const homePrice = num('r-homePrice',450000);
+  const downPct   = num('r-downPct',10);
+  const term      = num('r-term',30);
+  const appPct    = num('r-appreciation',3);
+  const curRate   = num('r-currentRate',6.75);
+  const budget    = num('r-budget',2800);
+  const rent      = num('r-rent',2000);
+  const months    = num('r-months',12);
+
+  const loan       = homePrice*(1-downPct/100);
+  const payNow     = payment(loan,curRate,term);
+  const powerNow   = afford(budget,curRate,term)*(1/(1-downPct/100)); // gross price at budget
+  const rentBurned = rent*months;
+  const futurePrice= appVal(homePrice,appPct,months);
+  const priceDelta = futurePrice-homePrice;
+  const extraDown  = priceDelta*(downPct/100);
+  const totalCost  = rentBurned+extraDown;
+  const powerNowLoan = afford(budget,curRate,term);
+
+  set('r-tag','Calculation complete');
+  document.getElementById('r-tag').className='rtag';
+  set('r-payNow', fc(payNow,2)+' / mo');
+  set('r-payNowSub','on a '+fc(loan)+' loan');
+  set('r-powerNow', fc(powerNow));
+  set('r-powerNowSub','at '+fp(curRate)+' on '+fc(budget,0)+'/mo budget');
+  set('r-rentBurned', fc(rentBurned));
+  set('r-rentMonths', months+' months × '+fc(rent)+'/mo');
+  set('r-futurePrice', fc(futurePrice));
+  set('r-futurePriceSub','after '+months+' months at '+fp(appPct)+'/yr');
+  set('r-extraDown', fc(extraDown));
+  set('r-totalCost', fc(totalCost));
+  set('r-app-note', fp(appPct));
+
+  // Scenario table
+  const scenarios=[
+    { label:'Optimistic', tag:'tag-optimistic', rate:curRate-1.5 },
+    { label:'Realistic',  tag:'tag-realistic',  rate:curRate-0.75 },
+    { label:'Unlikely',   tag:'tag-unlikely',   rate:curRate-2.0 }
+  ];
+  let sbody='';
+  scenarios.forEach(s=>{
+    if(s.rate<=0){ sbody+=`<tr><td colspan="6" style="color:var(--muted);font-size:12px;">Rate scenario not applicable</td></tr>`; return; }
+    const futLoan   = futurePrice*(1-downPct/100);
+    const payLater  = payment(futLoan,s.rate,term);
+    const payNowOrig= payment(loan,curRate,term);
+    const savings   = payNowOrig - payment(loan,s.rate,term); // savings vs today if rate dropped (same home)
+    const breakEven = savings>0 ? rentBurned/savings : Infinity;
+    const powerLater= afford(budget,s.rate,term)*(1/(1-downPct/100));
+    const powerGain = powerLater-powerNow;
+    sbody+=`<tr>
+      <td>${s.label}<span class="scenario-tag ${s.tag}">${s.label}</span></td>
+      <td class="rate-cell">${fp(s.rate)}</td>
+      <td>${fc(payment(loan,s.rate,term),2)}/mo<br><small style="color:var(--muted)">saves ${fc(savings,2)}/mo vs today</small></td>
+      <td class="${isFinite(breakEven)&&breakEven<36?'best':'worst'}">${isFinite(breakEven)?fmts(breakEven):'Never'}</td>
+      <td class="best">+${fc(powerGain)}</td>
+      <td class="worst">${fc(totalCost)}</td>
+    </tr>`;
+  });
+  document.getElementById('r-scenario-body').innerHTML=sbody;
+
+  // Equity timeline table (months 6,12,18,24,36,48,60)
+  const checkpoints=[6,12,18,24,36,48,60];
+  let ebod='';
+  checkpoints.forEach(mo=>{
+    const hv  = appVal(homePrice,appPct,mo);
+    const bal = balance(loan,curRate,term,mo);
+    const eq  = hv-loan*(downPct/100)-bal+(homePrice*(downPct/100)); // equity = value - remaining balance
+    const eqSimple = hv - bal - homePrice*(downPct/100) + homePrice*(downPct/100);
+    const actualEq = hv - bal;
+    const rentSoFar= rent*mo;
+    const netAdv   = actualEq - homePrice*(downPct/100) - rentSoFar; // equity gain vs down payment, minus rent opportunity
+    const netVsRent= actualEq - (homePrice*(downPct/100)) - rentSoFar;
+    ebod+=`<tr>
+      <td style="font-weight:600">${mo < 12 ? mo+' months' : (mo/12)+' year'+(mo/12>1?'s':'')}</td>
+      <td>${fc(hv)}</td>
+      <td>${fc(bal)}</td>
+      <td class="best" style="font-weight:700">${fc(actualEq)}</td>
+      <td class="worst">${fc(rentSoFar)}</td>
+      <td class="${netVsRent>=0?'best':'worst'}" style="font-weight:700">${fc(actualEq - homePrice*(downPct/100) - rentSoFar)} <small style="font-weight:400;font-size:10px">equity above down pmt, net of rent</small></td>
+    </tr>`;
+  });
+  document.getElementById('r-equity-body').innerHTML=ebod;
+}
+
+/* ═══════════════════ HOMEOWNER CALC ═══════════════════ */
+function calcOwner(){
+  const errEl=document.getElementById('o-error');
+  const ids=['o-currentValue','o-balance','o-currentRate','o-yearsLeft','o-targetPrice','o-newRate','o-newTerm','o-appreciation','o-waitYears','o-waitForRate'];
+  if(!valid(...ids)){ errEl.style.display='block'; return; }
+  errEl.style.display='none';
+
+  const curVal    = num('o-currentValue',500000);
+  const bal       = num('o-balance',280000);
+  const curRate   = num('o-currentRate',3.0);
+  const yearsLeft = num('o-yearsLeft',25);
+  const targetPx  = num('o-targetPrice',750000);
+  const newRate   = num('o-newRate',6.75);
+  const newTerm   = num('o-newTerm',30);
+  const appPct    = num('o-appreciation',3);
+  const waitYrs   = num('o-waitYears',2);
+  const waitRate  = num('o-waitForRate',5.5);
+
+  const waitMonths   = waitYrs*12;
+  const equity       = curVal-bal;
+  const curPayment   = payment(bal,curRate,yearsLeft);
+  // Move now: use equity as down payment on new home
+  const downNow      = equity;
+  const downPctNow   = downNow/targetPx;
+  const newLoanNow   = targetPx-downNow;
+  const newPayNow    = payment(newLoanNow,newRate,newTerm);
+  const payDiff      = newPayNow-curPayment;
+
+  // After waiting
+  const futureTarget = appVal(targetPx,appPct,waitMonths);
+  const futureCurVal = appVal(curVal,appPct,waitMonths);
+  const futurebal    = balance(bal,curRate,yearsLeft,waitMonths);
+  const futureEquity = futureCurVal-futurebal;
+  const priceIncrease= futureTarget-targetPx;
+  const netEquityGain= futureEquity-equity; // how much more equity you have
+  const netGain      = netEquityGain-priceIncrease; // gain minus extra cost
+
+  set('o-tag','Calculation complete');
+  document.getElementById('o-tag').className='rtag';
+  set('o-equity', fc(equity));
+  set('o-curPayment', fc(curPayment,2)+' / mo');
+  set('o-newPayment', fc(newPayNow,2)+' / mo');
+  set('o-newPaymentSub','at '+fp(newRate)+' · '+fc(downNow)+' down');
+  set('o-paymentDiff', fc(Math.abs(payDiff),2)+' / mo');
+  set('o-paymentDiffSub', (payDiff>=0?'more':'less')+' per month to move up today');
+  set('o-futureTarget', fc(futureTarget));
+  set('o-futureTargetSub','after '+waitYrs+' yr'+(waitYrs!==1?'s':'')+' at '+fp(appPct)+'/yr');
+  set('o-priceIncrease', fc(priceIncrease));
+  set('o-futureEquity', fc(futureEquity));
+  set('o-netGain', fc(Math.abs(netGain)));
+  set('o-netGainSub', netGain>=0 ? 'waiting adds to your buying position' : 'waiting costs you — move-up appreciates faster');
+
+  // Scenario table
+  const scenarios=[
+    { label:'Move today',          rate:newRate,                  months:0,         tag:null },
+    { label:'Wait — rates drop',   rate:waitRate,                 months:waitMonths, tag:'tag-optimistic' },
+    { label:'Wait — rates hold',   rate:newRate,                  months:waitMonths, tag:'tag-realistic' },
+    { label:'Wait — rates rise',   rate:Math.min(newRate+0.5,12), months:waitMonths, tag:'tag-unlikely' },
+  ];
+  let sbody='';
+  scenarios.forEach(s=>{
+    const hp    = s.months===0 ? targetPx : appVal(targetPx,appPct,s.months);
+    const cv    = s.months===0 ? curVal   : appVal(curVal,appPct,s.months);
+    const lb    = s.months===0 ? bal      : balance(bal,curRate,yearsLeft,s.months);
+    const eq    = cv-lb;
+    const dn    = eq;
+    const ln    = Math.max(0,hp-dn);
+    const pmt   = payment(ln,s.rate,newTerm);
+    const diff  = pmt-curPayment;
+    const diffStr = (diff>=0?'+':'')+fc(diff,2)+'/mo vs current';
+    sbody+=`<tr>
+      <td style="font-weight:600">${s.label}${s.tag?` <span class="scenario-tag ${s.tag}">${s.tag==='tag-optimistic'?'Best case':s.tag==='tag-realistic'?'Likely':'Risk'}</span>`:''}</td>
+      <td class="rate-cell">${fp(s.rate)}</td>
+      <td>${fc(pmt,2)}/mo</td>
+      <td class="${diff<=0?'best':'worst'}">${diffStr}</td>
+      <td>${fc(hp)}</td>
+      <td class="${eq>equity?'best':'worst'}">${fc(eq)}</td>
+    </tr>`;
+  });
+  document.getElementById('o-scenario-body').innerHTML=sbody;
+}
+
+/* ═══════════════════ EMAIL ═══════════════════ */
+function emailRenter(){
+  calcRenter();
+  const g=id=>document.getElementById(id)?.value?.trim()||'';
+  const r=id=>document.getElementById(id)?.textContent||'—';
+  const lines=[
+    'Hi Jason,','','Here are my Cost of Waiting results (Renter Mode):','',
+    'INPUTS','──────────────','Home price: $'+g('r-homePrice'),'Down payment: '+g('r-downPct')+'%',
+    "Today's rate: "+g('r-currentRate')+'%','Monthly rent: $'+g('r-rent'),'Months waiting: '+g('r-months'),
+    'Monthly budget: $'+g('r-budget'),'','RESULTS','──────────────',
+    'Monthly payment today: '+r('r-payNow'),'Purchasing power today: '+r('r-powerNow'),
+    'Rent burned waiting: '+r('r-rentBurned'),'Home price after waiting: '+r('r-futurePrice'),
+    'Extra down payment needed: '+r('r-extraDown'),'Total cost of waiting: '+r('r-totalCost'),'',
+    'Please reach out so we can talk through my situation.','','Thanks!'
+  ];
+  const body=encodeURIComponent(lines.join('\n'));
+  window.location.href='mailto:jason@jasonknashville.com?subject='+encodeURIComponent('Cost of Waiting — Renter Results')+'&body='+body;
+}
+
+function emailOwner(){
+  calcOwner();
+  const g=id=>document.getElementById(id)?.value?.trim()||'';
+  const r=id=>document.getElementById(id)?.textContent||'—';
+  const lines=[
+    'Hi Jason,','','Here are my Cost of Waiting results (Homeowner Mode):','',
+    'INPUTS','──────────────','Current home value: $'+g('o-currentValue'),'Remaining balance: $'+g('o-balance'),
+    'My current rate: '+g('o-currentRate')+'%','Years left on loan: '+g('o-yearsLeft'),
+    'Target move-up price: $'+g('o-targetPrice'),"Today's market rate: "+g('o-newRate')+'%',
+    'Years I plan to wait: '+g('o-waitYears'),'Rate I am waiting for: '+g('o-waitForRate')+'%','',
+    'RESULTS','──────────────','My current equity: '+r('o-equity'),
+    'Current monthly payment: '+r('o-curPayment'),'New monthly payment (move now): '+r('o-newPayment'),
+    'Monthly payment difference: '+r('o-paymentDiff'),'Move-up home value after waiting: '+r('o-futureTarget'),
+    'Price increase while waiting: '+r('o-priceIncrease'),'My equity after waiting: '+r('o-futureEquity'),
+    'Net equity gain from waiting: '+r('o-netGain'),'',
+    'Please reach out so we can talk through my situation.','','Thanks!'
+  ];
+  const body=encodeURIComponent(lines.join('\n'));
+  window.location.href='mailto:jason@jasonknashville.com?subject='+encodeURIComponent('Cost of Waiting — Homeowner Results')+'&body='+body;
+}
+</script>
+</body>
+</html>
